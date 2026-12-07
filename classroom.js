@@ -313,36 +313,34 @@ var Classroom = (function () {
 
     function lessonRow(l, mode) {
         var div = document.createElement('div');
-        div.className = 'game-item lesson-item' + (mode === 'done' ? ' lesson-done' : '');
+        var extra = mode === 'done' ? ' lesson-done' : '';
         var icon = l.kind === 'puzzle' ? '🧩' : '👑';
-        var sub = describeLesson(l);
-        var status = '';
-        var cta = 'Los →';
+        var status = describeLesson(l);
+        var cta = '›';
 
         if (mode !== 'mine') {
             var prog = getProgress(l.id, state.userName);
             var running = l.kind === 'scenario' ? findLessonGame(l.id, state.userName) : null;
             if (running) {
-                status = (running.turn === sideToMove(running.start_fen)) ? 'Läuft · du bist am Zug' : 'Läuft · warte auf Gegenzug';
-                cta = 'Weiter →';
+                var myTurn = running.turn === sideToMove(running.start_fen);
+                status = myTurn ? 'Läuft · du bist dran' : 'Läuft · warte auf Gegenzug';
+                if (myTurn) extra += ' lesson-running';
             } else if (prog && prog.solved) {
-                status = '✓ Geschafft';
-                cta = 'Nochmal';
+                status += ' · ✓ geschafft';
             } else if (prog && prog.tries) {
-                status = prog.tries + ' Versuch' + (prog.tries === 1 ? '' : 'e') + ' bisher';
+                status += ' · ' + prog.tries + ' Versuch' + (prog.tries === 1 ? '' : 'e');
             }
         } else {
             status = progressSummary(l);
-            cta = 'Bearbeiten';
         }
 
+        div.className = 'game-item lesson-item' + extra;
         div.innerHTML =
-            '<div class="lesson-text">' +
-            '<strong>' + icon + ' ' + escapeHtml(l.title) + '</strong><br>' +
-            '<small>' + escapeHtml(sub) + '</small>' +
-            (status ? '<br><small class="lesson-status">' + escapeHtml(status) + '</small>' : '') +
+            '<div>' +
+            '<strong>' + icon + ' ' + escapeHtml(l.title) + '</strong>' +
+            '<span class="gi-status">' + escapeHtml(status) + '</span>' +
             '</div>' +
-            '<span class="lesson-cta">' + cta + '</span>';
+            '<span class="gi-go">' + cta + '</span>';
 
         div.onclick = function () {
             if (mode === 'mine') openEditor(l);
@@ -363,7 +361,7 @@ var Classroom = (function () {
         mineEl.innerHTML = '';
 
         if (cls.setupMissing) {
-            hintEl.textContent = 'Das Klassenzimmer ist noch nicht eingerichtet. Der Admin muss einmal das SQL-Skript „supabase_klassenzimmer.sql“ in Supabase ausführen.';
+            hintEl.textContent = 'Noch nicht eingerichtet: Der Admin muss einmal „supabase_klassenzimmer.sql“ in Supabase ausführen.';
             hintEl.classList.remove('hidden');
         } else {
             hintEl.classList.add('hidden');
@@ -387,7 +385,7 @@ var Classroom = (function () {
             }
         }
 
-        if (!nOpen) openEl.innerHTML = '<p class="hint">' + (cls.loaded ? 'Alles erledigt! 🎉' : 'Lade Aufgaben…') + '</p>';
+        if (!nOpen) openEl.innerHTML = '<p class="hint">' + (cls.loaded ? 'Alles erledigt! 🎉' : (cls.setupMissing ? '' : 'Lade Aufgaben…')) + '</p>';
         byId('lessons-done-block').classList.toggle('hidden', nDone === 0);
         byId('lessons-mine-block').classList.toggle('hidden', nMine === 0);
 
@@ -723,13 +721,13 @@ var Classroom = (function () {
         var lesson = getLesson(g.lesson_id);
         var attacker = sideToMove(g.start_fen);
         var attackerName = formatDisplayName(attacker === 'w' ? g.white_player : g.black_player);
-        var txt = '🎓 ' + (lesson ? lesson.title : 'Klassenzimmer') + ': ' + attackerName + ' soll mattsetzen';
-        if (lesson && lesson.max_moves) txt += ' (max. ' + lesson.max_moves + ' Züge)';
-        txt += '. Ohne Elo-Wertung.';
+        var txt = '🎓 ' + (lesson ? lesson.title : 'Aufgabe') + ' · ' + attackerName + ' setzt matt';
+        if (lesson && lesson.max_moves) txt += ' in max. ' + lesson.max_moves + ' Zügen';
+        txt += ' · ohne Elo';
         goalEl.textContent = txt;
         goalEl.classList.remove('hidden');
         drawBtn.classList.add('hidden');
-        if (g.status === 'active') byId('btn-resign-abort').textContent = '✕ Aufgabe abbrechen';
+        if (g.status === 'active') byId('btn-resign-abort').textContent = 'Aufgabe abbrechen';
     }
 
     function decorateGameRow(div, g) {
