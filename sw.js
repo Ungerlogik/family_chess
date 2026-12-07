@@ -28,9 +28,16 @@ self.addEventListener('push', function (event) {
                       }
     };
 
-    event.waitUntil(
-        self.registration.showNotification(payload.title || '♟️ Familien-Schach', options)
-    );
+    var jobs = [self.registration.showNotification(payload.title || '♟️ Familien-Schach', options)];
+
+    // Rote Zahl am App-Symbol: Anzahl Partien, in denen man am Zug ist (vom Server mitgeschickt)
+    if (self.navigator && 'setAppBadge' in self.navigator) {
+        var count = (typeof payload.badge === 'number') ? payload.badge : 1;
+        var badgeJob = (count > 0) ? self.navigator.setAppBadge(count) : self.navigator.clearAppBadge();
+        if (badgeJob && badgeJob['catch']) jobs.push(badgeJob['catch'](function () {}));
+    }
+
+    event.waitUntil(Promise.all(jobs));
 });
 
 self.addEventListener('notificationclick', function (event) {
