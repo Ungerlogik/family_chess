@@ -7,7 +7,11 @@
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import webpush from "npm:web-push";
+// Version fest angeben und robust importieren: Neuere web-push-Versionen haben keinen
+// "default"-Export mehr, dann startet die Funktion gar nicht (BootFailure, 503).
+import * as webpushModule from "npm:web-push@3.6.7";
+// deno-lint-ignore no-explicit-any
+const webpush: any = (webpushModule as any).default ?? webpushModule;
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
