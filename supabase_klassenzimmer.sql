@@ -44,7 +44,22 @@ ALTER TABLE games ADD COLUMN IF NOT EXISTS start_fen TEXT;
 
 
 -- 2. Admin-Prüfung --------------------------------------------------------------
--- @@ADMIN_CHECK@@
+-- Nutzt genau dieselbe Prüfung wie die Admin-Einstellungen (rpc_admin_action),
+-- damit das Admin-Passwort nur an einer Stelle gepflegt wird: Eine unbekannte
+-- Aktion wird erst NACH der Passwortprüfung abgelehnt.
+CREATE OR REPLACE FUNCTION classroom_check_admin(pw TEXT, p_admin_pw TEXT)
+RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER AS $$
+BEGIN
+    BEGIN
+        PERFORM rpc_admin_action(pw, p_admin_pw, 'classroom_check');
+    EXCEPTION WHEN OTHERS THEN
+        IF SQLERRM LIKE 'Unbekannte Admin-Aktion%' THEN
+            RETURN; -- Passwort war richtig
+        END IF;
+        RAISE;
+    END;
+END;
+$$;
 
 
 -- 3. Aufgaben + Fortschritt laden ---------------------------------------------
@@ -85,7 +100,7 @@ DECLARE
     v_lesson lessons%ROWTYPE;
 BEGIN
     PERFORM check_pw(pw);
-    PERFORM classroom_check_admin(p_admin_pw);
+    PERFORM classroom_check_admin(pw, p_admin_pw);
 
     IF COALESCE(TRIM(p_title), '') = '' THEN
         RAISE EXCEPTION 'Bitte gib der Aufgabe einen Titel.';
@@ -121,7 +136,7 @@ CREATE OR REPLACE FUNCTION rpc_lesson_archive(pw TEXT, p_admin_pw TEXT, p_id INT
 RETURNS JSON LANGUAGE plpgsql SECURITY DEFINER AS $$
 BEGIN
     PERFORM check_pw(pw);
-    PERFORM classroom_check_admin(p_admin_pw);
+    PERFORM classroom_check_admin(pw, p_admin_pw);
     UPDATE lessons SET archived = TRUE, updated_at = NOW() WHERE id = p_id;
     RETURN json_build_object('ok', true);
 END;
