@@ -321,7 +321,7 @@ function applySyncData(data) {
 
 function showView(viewId) {
     if (viewId !== 'view-game') stopChatPolling();
-    var views = ['view-login', 'view-lobby', 'view-game'];
+    var views = ['view-login', 'view-lobby', 'view-game', 'view-lesson', 'view-lesson-edit'];
     for (var i = 0; i < views.length; i++) {
         var el = document.getElementById(views[i]);
         if (views[i] === viewId) {
@@ -334,7 +334,7 @@ function showView(viewId) {
 
 function switchLobbyTab(tabId) {
     state.activeTab = tabId;
-    var panes = ['tab-home', 'tab-highscore', 'tab-history'];
+    var panes = ['tab-home', 'tab-highscore', 'tab-history', 'tab-classroom'];
     for (var i = 0; i < panes.length; i++) {
         var paneEl = document.getElementById(panes[i]);
         if (panes[i] === tabId) paneEl.classList.remove('hidden');
@@ -379,6 +379,7 @@ function hasActiveBotGame() {
     for (var i = 0; i < state.games.length; i++) {
         var g = state.games[i];
         if (g.status !== 'active') continue;
+        if (g.lesson_id) continue; // Klassenzimmer-Partien zählen nicht zum Botgnus-Limit
         var isParticipant = (g.white_player === state.userName || g.black_player === state.userName);
         if (!isParticipant) continue;
         var opp = (g.white_player === state.userName) ? g.black_player : g.white_player;
@@ -428,7 +429,7 @@ function renderLobby() {
 
         if (g.status === 'active') {
             myActiveGames.push(g);
-        } else {
+        } else if (!g.lesson_id) { // Beendete Klassenzimmer-Partien erscheinen nur im Klassenzimmer
             myFinishedGames.push(g);
         }
     }
@@ -515,6 +516,7 @@ function renderLobby() {
     }
 
     renderHistoryList(myFinishedGames);
+    if (window.Classroom) Classroom.refresh();
 }
 
 function getGamePriority(g) {
@@ -573,6 +575,7 @@ function createActiveGameRow(g) {
     div.onclick = function () {
         openGame(g.id);
     };
+    if (window.Classroom) Classroom.decorateGameRow(div, g);
     return div;
 }
 
@@ -685,7 +688,7 @@ function buildGameMoveHistory(game) {
     var rawHistory = (game.move_history || game.moves_history || '').trim();
 
     if (rawHistory) {
-        var replayChess = new Chess();
+        var replayChess = game.start_fen ? new Chess(game.start_fen) : new Chess();
         plies.push({ fen: replayChess.fen(), san: 'Start', uci: '' });
         var tokens = rawHistory.split(/\s+/);
         for (var i = 0; i < tokens.length; i++) {
@@ -984,6 +987,7 @@ function setupGameUI() {
         drawBanner.classList.add('hidden');
     }
 
+    if (window.Classroom) Classroom.setupGameUI(g);
     updateSubmitButtonState();
 }
 
@@ -1357,7 +1361,8 @@ function checkBlunderWarning(showBlunder, analysis) {
 function updateMaterialDisplay(showMat) {
     var topMatEl = document.getElementById('lbl-top-material');
     var botMatEl = document.getElementById('lbl-bottom-material');
-    if (!showMat) {
+    // Klassenzimmer-Partien starten nicht mit vollem Figurensatz: Schlagbeute wäre irreführend
+    if (!showMat || (state.currentGame && state.currentGame.lesson_id)) {
         topMatEl.textContent = '';
         botMatEl.textContent = '';
         return;
@@ -1533,6 +1538,9 @@ function submitFinalMove() {
     var uci = move.from + move.to + (move.promotion ? move.promotion : '');
     var newFen = state.chess.fen();
     var statusInfo = evaluateGameEnd(state.chess);
+    // Klassenzimmer-Partien: Ende wird separat (ohne Elo) über rpc_lesson_finish_game gemeldet
+    var lessonEnd = window.Classroom ? Classroom.checkGameEnd(state.currentGame, state.chess) : null;
+    if (state.currentGame.lesson_id) statusInfo = { status: 'active', reason: '' };
 
     var btn = document.getElementById('btn-submit-move');
     btn.disabled = true;
@@ -1559,6 +1567,14 @@ function submitFinalMove() {
         stopSandboxTimer();
 
         var nextPlayerName = (updatedGame.turn === 'w') ? updatedGame.white_player : updatedGame.black_player;
+
+        if (lessonEnd) {
+            sendPushToOpponent(nextPlayerName, formatGermanMoveText(state.userName, move, null) + ' – ' + lessonEnd.reason, updatedGame.id);
+            Classroom.finishGame(updatedGame.id, lessonEnd, function () {
+                syncLobby(function () { openGame(updatedGame.id); });
+            });
+            return;
+        }
 
         if (updatedGame.status === 'active' && isBotPlayer(nextPlayerName)) {
             triggerBotTurn(updatedGame, nextPlayerName);
@@ -1609,6 +1625,8 @@ function triggerBotTurn(game, botDbPlayerName) {
         botChess.move(chosenMove);
         var uci = chosenMove.from + chosenMove.to + (chosenMove.promotion ? chosenMove.promotion : '');
         var statusInfo = evaluateGameEnd(botChess);
+        var lessonEnd = window.Classroom ? Classroom.checkGameEnd(game, botChess) : null;
+        if (game.lesson_id) statusInfo = { status: 'active', reason: '' };
 
         callRpc('rpc_make_move', {
             pw: state.password,
@@ -1618,10 +1636,14 @@ function triggerBotTurn(game, botDbPlayerName) {
                 p_move_uci: uci,
                 p_new_status: statusInfo.status,
                 p_reason: statusInfo.reason
-        }, function () {
-            syncLobby(function () {
-                openGame(game.id);
-            });
+        }, function (err) {
+            var reopen = function () {
+                syncLobby(function () {
+                    openGame(game.id);
+                });
+            };
+            if (!err && lessonEnd) Classroom.finishGame(game.id, lessonEnd, reopen);
+            else reopen();
         });
     }, 450);
 }
@@ -2063,6 +2085,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     document.getElementById('btn-resign-abort').onclick = function () {
         if (!state.currentGame || state.currentGame.status !== 'active') return;
+        if (state.currentGame.lesson_id) { Classroom.abortCurrentGame(); return; }
         var isAbort = (state.currentGame.move_count <= 1);
         var msg = isAbort
         ? 'Partie abbrechen? (ohne Wertung)'

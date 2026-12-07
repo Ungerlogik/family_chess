@@ -1122,3 +1122,128 @@ input:focus { outline: none; border-color: var(--accent); }
 }
 .chat-input-row input[type="text"]:disabled { opacity: 0.5; }
 .chat-input-row .btn { margin: 0; min-height: 42px; padding: 10px 14px; }
+
+/* ================= KLASSENZIMMER ================= */
+.tab-ico { position: relative; }
+.tab-badge {
+    position: absolute;
+    top: -2px;
+    left: 50%;
+    margin-left: 6px;
+    font-size: 0.62rem;
+    line-height: 16px;
+    min-width: 16px;
+    padding: 0 4px;
+}
+
+.lesson-item .gi-status { color: var(--muted); }
+.lesson-item.lesson-done { opacity: 0.75; }
+.lesson-item.lesson-running { border-color: var(--accent); background: var(--accent-soft); }
+.lesson-item.lesson-running .gi-status { color: var(--accent); font-weight: 700; }
+
+.lesson-goal {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--gold);
+    border-radius: var(--radius-sm);
+    padding: 9px 12px;
+    margin-bottom: 8px;
+    font-size: 0.85rem;
+    color: var(--text);
+}
+.lesson-hint {
+    background: var(--surface-2);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    font-size: 0.9rem;
+    margin: 0 0 12px 0;
+}
+.sq-tip { box-shadow: inset 0 0 0 4px var(--gold) !important; }
+
+.lesson-actions {
+    display: -webkit-flex;
+    display: flex;
+    margin: 4px -4px 0 -4px;
+}
+.lesson-actions .btn {
+    -webkit-flex: 1;
+    flex: 1;
+    margin: 0 4px;
+}
+
+/* Editor */
+.seg-btn {
+    -webkit-flex: 1;
+    flex: 1;
+    background: transparent;
+    border: none;
+    border-radius: 9px;
+    color: var(--muted);
+    padding: 9px 4px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+}
+.seg-btn.active { background: var(--surface-3); color: var(--text); }
+
+.lesson-templates {
+    display: -webkit-flex;
+    display: flex;
+    -webkit-flex-wrap: wrap;
+    flex-wrap: wrap;
+    margin: 0 -3px 8px -3px;
+}
+.lesson-templates .btn { margin: 3px; }
+
+.lesson-palette {
+    display: -webkit-flex;
+    display: flex;
+    -webkit-flex-wrap: wrap;
+    flex-wrap: wrap;
+    margin: 0 0 10px 0;
+}
+.palette-btn {
+    width: 14.28%;
+    height: 46px;
+    padding: 3px;
+    background: var(--surface);
+    border: 2px solid transparent;
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-size: 1.2rem;
+    cursor: pointer;
+}
+.palette-btn .piece-svg { width: 100%; height: 100%; }
+.palette-btn.active { border-color: var(--accent); background: var(--accent-soft); }
+
+.fen-row {
+    display: -webkit-flex;
+    display: flex;
+    -webkit-align-items: flex-start;
+    align-items: flex-start;
+}
+.fen-row input { -webkit-flex: 1; flex: 1; margin-right: 8px; font-size: 0.75rem; font-family: monospace; }
+.fen-row .btn { padding: 12px 14px; }
+
+.lesson-solution {
+    font-family: monospace;
+    font-size: 0.95rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    margin: 0 0 10px 0;
+}
+
+select {
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 1rem;
+    font-family: inherit;
+}
