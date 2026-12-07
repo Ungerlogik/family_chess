@@ -440,6 +440,13 @@ function renderLobby() {
 
     document.getElementById('badge-active-count').textContent = myActiveGames.length + ' aktiv';
 
+    // App-Symbol: rote Zahl = Partien, in denen ich jetzt ziehen darf
+    var myTurnCount = 0;
+    for (var mt = 0; mt < myActiveGames.length; mt++) {
+        if (getGamePriority(myActiveGames[mt]) === 1) myTurnCount++;
+    }
+    updateAppBadge(myTurnCount);
+
     if (myActiveGames.length === 0) {
         activeContainer.innerHTML = '<p class="hint">Keine offenen Partien. Starte unten ein Spiel gegen Botgnus oder die Familie!</p>';
     } else {
@@ -1932,6 +1939,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
     document.getElementById('btn-push-toggle').onclick = enablePushNotifications;
 
+    // Kommt die App aus dem Hintergrund zurück, Stand (und damit die rote Zahl) neu laden
+    document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible' && state.userName && state.password) {
+            syncLobby();
+        }
+    });
+
     // Admin-Buttons
     document.getElementById('btn-admin-lobby').onclick = openAdminModal;
     document.getElementById('btn-admin-game').onclick = openAdminModal;
@@ -1949,6 +1963,9 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('btn-logout').onclick = function () {
         localStorage.removeItem('fc_name');
         localStorage.removeItem('fc_pw');
+        state.userName = '';
+        state.password = '';
+        updateAppBadge(0);
         showView('view-login');
     };
 
@@ -2221,18 +2238,31 @@ function getPushSupport() {
     return ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window);
 }
 
-// Zeigt den 🔔-Button im richtigen Zustand (aktiv = Abo ist auf diesem Gerät vorhanden)
-function setPushButtonState(active) {
+// Zeigt den 🔔-Button im richtigen Zustand.
+// active = Abo ist auf diesem Gerät vorhanden und beim Server gespeichert.
+// problemText (optional) = Grund, warum Push gerade nicht funktioniert (🔕 + Hinweis beim Antippen).
+function setPushButtonState(active, problemText) {
     var btn = document.getElementById('btn-push-toggle');
     if (!btn) return;
-    btn.textContent = '🔔';
+    btn.textContent = problemText ? '🔕' : '🔔';
     if (active) {
         btn.classList.add('btn-active-mode');
         btn.title = 'Push-Benachrichtigungen sind aktiv';
     } else {
         btn.classList.remove('btn-active-mode');
-        btn.title = 'Push-Benachrichtigungen aktivieren';
+        btn.title = problemText || 'Push-Benachrichtigungen aktivieren';
     }
+}
+
+var PUSH_DENIED_TEXT = 'Benachrichtigungen sind für diese App ausgeschaltet. iPhone: Einstellungen → Mitteilungen → Schach → „Mitteilungen erlauben“ und „Kennzeichen“ einschalten.';
+
+// Setzt die rote Zahl am App-Symbol (iPhone ab iOS 16.4 als Home-Bildschirm-App, Android/Chrome)
+function updateAppBadge(count) {
+    try {
+        if (!('setAppBadge' in navigator)) return;
+        var p = (count > 0) ? navigator.setAppBadge(count) : navigator.clearAppBadge();
+        if (p && p['catch']) p['catch'](function () {});
+    } catch (e) {}
 }
 
 // Speichert das aktuelle Abo für den eingeloggten Spieler auf dem Server
@@ -2256,6 +2286,10 @@ function saveSubscriptionToServer(subscription, callback) {
 function syncPushOnStart() {
     if (!getPushSupport() || !state.userName || !state.password) return;
 
+    if (Notification.permission === 'denied') {
+        setPushButtonState(false, PUSH_DENIED_TEXT);
+        return;
+    }
     if (Notification.permission !== 'granted') {
         setPushButtonState(false);
         return;
@@ -2271,10 +2305,11 @@ function syncPushOnStart() {
         });
     }).then(function (subscription) {
         saveSubscriptionToServer(subscription, function (err) {
-            setPushButtonState(!err);
+            if (err) setPushButtonState(false, 'Push-Anmeldung konnte nicht gespeichert werden: ' + err);
+            else setPushButtonState(true);
         });
-    }).catch(function () {
-        setPushButtonState(false);
+    }).catch(function (err) {
+        setPushButtonState(false, 'Push konnte nicht eingerichtet werden: ' + ((err && err.message) || 'unbekannter Fehler'));
     });
 }
 
@@ -2285,13 +2320,19 @@ function enablePushNotifications() {
         return;
     }
 
+    if (Notification.permission === 'denied') {
+        setPushButtonState(false, PUSH_DENIED_TEXT);
+        alert(PUSH_DENIED_TEXT);
+        return;
+    }
+
     var btn = document.getElementById('btn-push-toggle');
     btn.textContent = '⏳';
 
     navigator.serviceWorker.register('./sw.js').then(function (registration) {
         return Notification.requestPermission().then(function (permission) {
             if (permission !== 'granted') {
-                throw new Error('Benachrichtigungen wurden nicht erlaubt.');
+                throw new Error(permission === 'denied' ? PUSH_DENIED_TEXT : 'Benachrichtigungen wurden nicht erlaubt.');
             }
             return registration.pushManager.getSubscription().then(function (existing) {
                 if (existing) return existing;
@@ -2304,16 +2345,19 @@ function enablePushNotifications() {
     }).then(function (subscription) {
         saveSubscriptionToServer(subscription, function (err) {
             if (err) {
-                setPushButtonState(false);
+                setPushButtonState(false, 'Push-Anmeldung konnte nicht gespeichert werden: ' + err);
                 alert('Fehler beim Speichern: ' + err);
                 return;
             }
             setPushButtonState(true);
-            alert('Push-Benachrichtigungen für ' + state.userName + ' sind jetzt auf diesem Gerät aktiv!');
+            // Test-Benachrichtigung an sich selbst, damit man sofort sieht, ob der Weg funktioniert
+            sendPushToOpponent(state.userName, '✅ Test: Benachrichtigungen funktionieren auf diesem Gerät.', null);
+            alert('Benachrichtigungen sind aktiv. Gleich sollte eine Test-Nachricht kommen.');
         });
     }).catch(function (err) {
-        setPushButtonState(false);
-        alert((err && err.message) || 'Push konnte nicht aktiviert werden.');
+        var msg = (err && err.message) || 'Push konnte nicht aktiviert werden.';
+        setPushButtonState(false, msg);
+        alert(msg);
     });
 }
 
