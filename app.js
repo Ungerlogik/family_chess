@@ -249,14 +249,14 @@ function initApp() {
 function updateBotSliderLabel() {
     var d = state.botDepth;
     var labels = {
-        1: '1 Zug im Voraus (Einsteiger)',
-        2: '2 Züge im Voraus (Leicht + Buch)',
-        3: '3 Züge im Voraus (Mittel + Buch)',
-        4: '4 Züge im Voraus (Stark + Buch)',
-        5: '5 Züge im Voraus (Meister + Buch)'
+        1: 'Einsteiger',
+        2: 'Leicht',
+        3: 'Mittel',
+        4: 'Stark',
+        5: 'Meister'
     };
     var el = document.getElementById('lbl-bot-depth-info');
-    if (el) el.textContent = labels[d] || (d + ' Züge im Voraus');
+    if (el) el.textContent = labels[d] || ('Stufe ' + d);
 }
 
 function attemptLogin(name, pw) {
@@ -264,13 +264,13 @@ function attemptLogin(name, pw) {
     errEl.textContent = '';
 
     if (!name || !pw) {
-        errEl.textContent = 'Bitte gib deinen Vornamen und das Familien-Passwort ein.';
+        errEl.textContent = 'Bitte Vorname und Passwort eingeben.';
         return;
     }
 
-    document.getElementById('btn-login').textContent = 'Verbinde...';
+    document.getElementById('btn-login').textContent = 'Verbinde…';
     callRpc('rpc_sync_state', { pw: pw, p_name: name }, function (err, data) {
-        document.getElementById('btn-login').textContent = 'Anmelden & Merken';
+        document.getElementById('btn-login').textContent = 'Anmelden';
         if (err) {
             errEl.textContent = err;
             return;
@@ -313,7 +313,7 @@ function applySyncData(data) {
     if (subEl) {
         var maxM = getMaxMovesPerDay();
         var waitS = getWaitSeconds();
-        subEl.textContent = 'Maximal ' + maxM + (maxM === 1 ? ' Zug' : ' Züge') + ' pro Tag & Spiel · ' + waitS + 's Bedenkzeit';
+        subEl.textContent = maxM + (maxM === 1 ? ' Zug' : ' Züge') + ' pro Tag · ' + waitS + 's Bedenkzeit';
     }
 
     renderLobby();
@@ -412,7 +412,7 @@ function renderLobby() {
         document.getElementById('hero-elo-value').textContent = me.elo;
         document.getElementById('hero-rank-badge').textContent = 'Platz ' + myRank;
         document.getElementById('hero-stats-line').textContent =
-        (me.wins || 0) + ' Siege · ' + (me.draws || 0) + ' Remis · ' + (me.losses || 0) + ' Niederlagen';
+        (me.wins || 0) + ' Siege · ' + (me.draws || 0) + ' Remis · ' + (me.losses || 0) + ' Niederl.';
     }
 
     var activeContainer = document.getElementById('list-active-games');
@@ -437,7 +437,7 @@ function renderLobby() {
         return getGamePriority(a) - getGamePriority(b);
     });
 
-    document.getElementById('badge-active-count').textContent = myActiveGames.length + ' aktiv';
+    document.getElementById('badge-active-count').textContent = String(myActiveGames.length);
 
     // App-Symbol: rote Zahl = Partien, in denen ich jetzt ziehen darf
     var myTurnCount = 0;
@@ -447,7 +447,7 @@ function renderLobby() {
     updateAppBadge(myTurnCount);
 
     if (myActiveGames.length === 0) {
-        activeContainer.innerHTML = '<p class="hint">Keine offenen Partien. Starte unten ein Spiel gegen Botgnus oder die Familie!</p>';
+        activeContainer.innerHTML = '<p class="hint">Keine laufenden Spiele. Starte unten ein neues.</p>';
     } else {
         for (var a = 0; a < myActiveGames.length; a++) {
             activeContainer.appendChild(createActiveGameRow(myActiveGames[a]));
@@ -461,13 +461,13 @@ function renderLobby() {
 
     if (botRunning) {
         btnStartBot.disabled = true;
-        btnStartBot.textContent = '🔒 Bereits 1 Spiel gegen Botgnus aktiv';
+        btnStartBot.textContent = 'Botgnus-Spiel läuft schon';
         botHint.classList.remove('hidden');
-        botPill.textContent = '1/1 Aktiv';
+        botPill.textContent = 'Läuft';
         botPill.classList.add('locked');
     } else {
         btnStartBot.disabled = false;
-        btnStartBot.textContent = '🤖 Spiel gegen Botgnus starten';
+        btnStartBot.textContent = 'Botgnus herausfordern';
         botHint.classList.add('hidden');
         botPill.textContent = 'Bereit';
         botPill.classList.remove('locked');
@@ -483,7 +483,7 @@ function renderLobby() {
 
         var btn = document.createElement('button');
         btn.className = 'btn opp-btn';
-        btn.textContent = '👤 ' + hp.name + ' (' + hp.elo + ')';
+        btn.innerHTML = escapeHtml(hp.name) + '<span class="opp-elo">' + hp.elo + ' Elo</span>';
         btn.setAttribute('data-opp', hp.name);
         btn.onclick = function () {
             startNewGame(this.getAttribute('data-opp'));
@@ -491,7 +491,7 @@ function renderLobby() {
         oppGrid.appendChild(btn);
     }
     if (humanCount === 0) {
-        oppGrid.innerHTML = '<p class="hint">Noch keine weiteren Familienmitglieder angemeldet.</p>';
+        oppGrid.innerHTML = '<p class="hint">Noch niemand sonst angemeldet.</p>';
     }
 
     var tbody = document.getElementById('tbody-leaderboard');
@@ -545,30 +545,30 @@ function createActiveGameRow(g) {
 
     if (isMyTurn && canMove) {
         if (unlim) {
-            statusLabel = '🟢 Du bist am Zug! (🔓 Freispiel aktiv)';
+            statusLabel = 'Du bist dran · Freispiel';
         } else if (maxMoves > 1) {
-            statusLabel = '🟢 Du bist am Zug! (Heute ' + usedToday + '/' + maxMoves + ' Züge in diesem Spiel)';
+            statusLabel = 'Du bist dran · ' + usedToday + '/' + maxMoves + ' heute';
         } else {
-            statusLabel = '🟢 Du bist am Zug!';
+            statusLabel = 'Du bist dran';
         }
         extraClass = ' my-turn';
     } else if (isMyTurn && !canMove) {
-        statusLabel = '⏳ Heute in diesem Spiel schon gezogen (' + usedToday + '/' + maxMoves + ' · ab 00:00 Uhr wieder)';
+        statusLabel = 'Heute gezogen · ab 0 Uhr wieder';
         extraClass = ' waiting-tomorrow';
     } else {
-        statusLabel = '⚪ Warte auf ' + oppDisplay + (unlim ? ' (🔓 Freispiel)' : '');
+        statusLabel = 'Wartet auf ' + oppDisplay + (unlim ? ' · Freispiel' : '');
     }
 
-    var myColorBadge = (mySide === 'w') ? '♔ Weiß' : '♚ Schwarz';
+    var myColorBadge = (mySide === 'w') ? 'Weiß' : 'Schwarz';
     var oppIcon = isBotOpp ? '🤖 ' : '👤 ';
 
     div.className = 'game-item' + extraClass;
     div.innerHTML =
     '<div>' +
-    '<strong>' + oppIcon + escapeHtml(oppDisplay) + '</strong> <small>(' + myColorBadge + ' · Zug ' + (g.move_count || 1) + ')</small><br>' +
-    '<small>' + escapeHtml(statusLabel) + '</small>' +
+    '<strong>' + oppIcon + escapeHtml(oppDisplay) + '</strong><span class="gi-meta">' + myColorBadge + ' · Zug ' + (g.move_count || 1) + '</span>' +
+    '<span class="gi-status">' + escapeHtml(statusLabel) + '</span>' +
     '</div>' +
-    '<span>Spielen →</span>';
+    '<span class="gi-go">' + (extraClass === ' my-turn' ? 'Ziehen' : '›') + '</span>';
 
     div.onclick = function () {
         openGame(g.id);
@@ -589,7 +589,7 @@ function renderHistoryList(myFinishedGames) {
     var finishedContainer = document.getElementById('list-finished-games');
     finishedContainer.innerHTML = '';
 
-    document.getElementById('badge-history-count').textContent = myFinishedGames.length + ' Partien';
+    document.getElementById('badge-history-count').textContent = String(myFinishedGames.length);
 
     var filtered = [];
     for (var i = 0; i < myFinishedGames.length; i++) {
@@ -601,7 +601,7 @@ function renderHistoryList(myFinishedGames) {
     }
 
     if (filtered.length === 0) {
-        finishedContainer.innerHTML = '<p class="hint">Keine abgeschlossenen Partien für diesen Filter gefunden.</p>';
+        finishedContainer.innerHTML = '<p class="hint">Keine Partien gefunden.</p>';
         return;
     }
 
@@ -622,19 +622,19 @@ function createHistoryGameRow(g) {
     var itemClass = 'hist-draw';
 
     if (outcome === 'win') {
-        badgeText = '🏆 Sieg';
+        badgeText = 'Sieg';
         badgeClass = 'res-win';
         itemClass = 'hist-win';
     } else if (outcome === 'loss') {
-        badgeText = '❌ Niederlage';
+        badgeText = 'Niederlage';
         badgeClass = 'res-loss';
         itemClass = 'hist-loss';
     } else if (outcome === 'abort') {
-        badgeText = '✕ Abbruch';
+        badgeText = 'Abbruch';
         badgeClass = 'res-abort';
         itemClass = 'hist-abort';
     } else {
-        badgeText = '🤝 Remis';
+        badgeText = 'Remis';
     }
 
     var myColorLabel = (mySide === 'w') ? 'Weiß' : 'Schwarz';
@@ -644,10 +644,10 @@ function createHistoryGameRow(g) {
     div.innerHTML =
     '<div>' +
     '<span class="res-badge ' + badgeClass + '">' + badgeText + '</span>' +
-    '<strong>vs. ' + escapeHtml(oppDisplay) + '</strong> <small>(' + myColorLabel + ')</small><br>' +
-    '<small>' + escapeHtml(reason) + ' · ' + (g.move_count || 0) + ' Halbzüge</small>' +
+    '<strong>' + escapeHtml(oppDisplay) + '</strong><span class="gi-meta">' + myColorLabel + '</span>' +
+    '<span class="gi-status">' + escapeHtml(reason) + ' · ' + (g.move_count || 0) + ' Halbzüge</span>' +
     '</div>' +
-    '<span>Analyse →</span>';
+    '<span class="gi-go">›</span>';
 
     div.onclick = function () {
         openGame(g.id);
@@ -657,7 +657,7 @@ function createHistoryGameRow(g) {
 
 function startNewGame(opponentName) {
     if (isBotPlayer(opponentName) && hasActiveBotGame()) {
-        alert('Du hast bereits ein aktives Spiel gegen Botgnus. Es kann maximal ein Bot-Spiel gleichzeitig laufen.');
+        alert('Es läuft schon ein Spiel gegen Botgnus.');
         return;
     }
 
@@ -718,7 +718,7 @@ function renderMoveHistoryStrip() {
     var plies = state.gamePlies;
 
     if (!plies || plies.length <= 1) {
-        strip.textContent = 'Noch keine Züge im Verlauf gespeichert.';
+        strip.textContent = 'Noch keine Züge.';
         stepLbl.textContent = 'Aktuell';
         updateReplayButtons();
         return;
@@ -736,9 +736,9 @@ function renderMoveHistoryStrip() {
 
     strip.innerHTML = html;
     if (state.replayIndex === plies.length - 1) {
-        stepLbl.textContent = 'Aktuell (Zug ' + (plies.length - 1) + ')';
+        stepLbl.textContent = 'Aktuell';
     } else {
-        stepLbl.textContent = 'Rückblick: ' + state.replayIndex + ' / ' + (plies.length - 1);
+        stepLbl.textContent = state.replayIndex + ' / ' + (plies.length - 1);
     }
 
     var chips = strip.querySelectorAll('.move-chip');
@@ -915,11 +915,11 @@ function updateTimerUI() {
 
     if (state.sandboxSecondsLeft > 0) {
         bar.classList.remove('ready');
-        document.getElementById('timer-text').textContent = 'Sandkasten-Phase: Figuren frei ausprobieren!';
+        document.getElementById('timer-text').textContent = 'Bedenkzeit · Züge ausprobieren';
         document.getElementById('timer-sec').textContent = state.sandboxSecondsLeft + 's';
     } else {
         bar.classList.add('ready');
-        document.getElementById('timer-text').textContent = 'Bedenkzeit erreicht! Stelle deinen 1. Zug aufs Brett.';
+        document.getElementById('timer-text').textContent = 'Bedenkzeit vorbei';
         document.getElementById('timer-sec').textContent = 'Bereit ✓';
     }
 }
@@ -945,7 +945,7 @@ function setupGameUI() {
     var unlim = isUnlimitedForGame(g);
 
     if (g.status !== 'active') {
-        banner.textContent = 'Nachbetrachtung: ' + (g.result_reason || g.status) + ' (Züge unten vor-/zurückblättern)';
+        banner.textContent = 'Beendet: ' + (g.result_reason || g.status);
         banner.classList.add('blue');
         actionsCard.classList.add('hidden');
         submitBtn.classList.add('hidden');
@@ -955,26 +955,26 @@ function setupGameUI() {
 
         if (state.canMoveToday) {
             if (unlim) {
-                banner.textContent = 'Du bist am Zug! (🔓 Freispiel-Modus ohne Tageslimit)';
+                banner.textContent = 'Du bist dran · Freispiel';
             } else if (maxMoves > 1) {
-                banner.textContent = 'Du bist am Zug! (Zug ' + (usedToday + 1) + ' von ' + maxMoves + ' heute in dieser Partie)';
+                banner.textContent = 'Du bist dran · Zug ' + (usedToday + 1) + '/' + maxMoves + ' heute';
             } else {
-                banner.textContent = 'Du bist am Zug! Nutze das Brett zum Ausprobieren.';
+                banner.textContent = 'Du bist dran';
             }
             banner.classList.add('green');
         } else if (g.turn === state.mySide) {
-            banner.textContent = 'Tageslimit in dieser Partie erreicht (' + usedToday + '/' + maxMoves + '). Nächster Zug ab 00:00 Uhr!';
+            banner.textContent = 'Heute gezogen · ab 0 Uhr wieder';
             banner.classList.add('orange');
         } else {
-            banner.textContent = 'Gegner ist am Zug. (Du kannst trotzdem Probe-Züge auf dem Brett testen)';
+            banner.textContent = 'Gegner ist dran';
         }
     }
 
     var btnResignAbort = document.getElementById('btn-resign-abort');
     if (g.move_count <= 1) {
-        btnResignAbort.textContent = '✕ Spiel abbrechen (ohne Wertung)';
+        btnResignAbort.textContent = 'Abbrechen (ohne Wertung)';
     } else {
-        btnResignAbort.textContent = '🏳️ Aufgeben';
+        btnResignAbort.textContent = 'Aufgeben';
     }
 
     var drawBanner = document.getElementById('draw-offer-banner');
@@ -1003,7 +1003,7 @@ function describePlayerSide(color) {
     var rawName = (color === 'w') ? g.white_player : g.black_player;
     var colorLabel = (color === 'w') ? 'Weiß' : 'Schwarz';
     var isMe = (color === state.mySide);
-    return formatDisplayName(rawName) + ' (' + colorLabel + ')' + (isMe ? ' · Du' : '');
+    return formatDisplayName(rawName) + (isMe ? ' (du)' : '') + ' · ' + colorLabel;
 }
 
 function updatePlayerLabels() {
@@ -1342,11 +1342,11 @@ function checkBlunderWarning(showBlunder, analysis) {
         var oppAtt = analysis.oppAttacks[movedSq] || 0;
         var myDef = analysis.myAttacks[movedSq] || 0;
         if (oppAtt > 0 && myDef === 0) {
-            warnEl.textContent = '⚠️ Patzer-Warnung: Deine gezogene Figur auf ' + movedSq.toUpperCase() + ' ist dort ungedeckt und kann geschlagen werden!';
+            warnEl.textContent = '⚠️ ' + movedSq.toUpperCase() + ' ist ungedeckt und kann geschlagen werden.';
             warnEl.classList.remove('hidden');
             return;
         } else if (oppAtt > 0) {
-            warnEl.textContent = '💡 Hinweis: Das Zielfeld ' + movedSq.toUpperCase() + ' wird vom Gegner angegriffen (Prüfe, ob sich der Abtausch lohnt).';
+            warnEl.textContent = '💡 ' + movedSq.toUpperCase() + ' wird angegriffen. Lohnt sich der Tausch?';
             warnEl.classList.remove('hidden');
             return;
         }
@@ -1449,10 +1449,8 @@ function sqToCoords(sq) {
 function updateArrowButton() {
     var btn = document.getElementById('btn-arrow-mode');
     if (state.arrowMode) {
-        btn.textContent = '↗ Pfeil: AN';
         btn.classList.add('btn-active-mode');
     } else {
-        btn.textContent = '↗ Pfeil: AUS';
         btn.classList.remove('btn-active-mode');
     }
 }
@@ -1464,30 +1462,30 @@ function updateSubmitButtonState() {
     var btn = document.getElementById('btn-submit-move');
     if (!state.canMoveToday) {
         btn.disabled = true;
-        btn.textContent = 'Zug endgültig absenden';
+        btn.textContent = 'Zug senden';
         return;
     }
 
     var inPastReplay = (state.gamePlies && state.replayIndex < state.gamePlies.length - 1);
     if (inPastReplay) {
         btn.disabled = true;
-        btn.textContent = 'Rückblick aktiv (Klicke auf „Aktuell ⏭“ zum Ziehen)';
+        btn.textContent = 'Erst zur aktuellen Stellung ⏭';
         return;
     }
 
     var hist = state.chess.history({ verbose: true });
     if (state.sandboxSecondsLeft > 0) {
         btn.disabled = true;
-        btn.textContent = 'Noch ' + state.sandboxSecondsLeft + 's Bedenkzeit...';
+        btn.textContent = 'Noch ' + state.sandboxSecondsLeft + 's Bedenkzeit';
     } else if (hist.length === 1) {
         btn.disabled = false;
-        btn.textContent = '✓ Zug (' + hist[0].san + ') jetzt verbindlich absenden!';
+        btn.textContent = 'Zug ' + hist[0].san + ' senden';
     } else if (hist.length === 0) {
         btn.disabled = true;
-        btn.textContent = 'Ziehe jetzt deinen Zug auf dem Brett';
+        btn.textContent = 'Mach deinen Zug';
     } else {
         btn.disabled = true;
-        btn.textContent = hist.length + ' Probe-Züge (Mit „← 1 Zug zurück“ auf 1 reduzieren)';
+        btn.textContent = hist.length + ' Probezüge · bis auf 1 zurücknehmen';
     }
 }
 
@@ -1538,7 +1536,7 @@ function submitFinalMove() {
 
     var btn = document.getElementById('btn-submit-move');
     btn.disabled = true;
-    btn.textContent = 'Sende Zug...';
+    btn.textContent = 'Sende…';
 
     callRpc('rpc_make_move', {
         pw: state.password,
@@ -1601,7 +1599,7 @@ function evaluateGameEnd(chessInst) {
 function triggerBotTurn(game, botDbPlayerName) {
     var banner = document.getElementById('turn-banner');
     var depth = state.botDepth || 2;
-    banner.textContent = '🤖 ' + BOT_DISPLAY_NAME + ' berechnet ' + depth + ' ' + (depth === 1 ? 'Zug' : 'Züge') + ' im Voraus...';
+    banner.textContent = '🤖 ' + BOT_DISPLAY_NAME + ' denkt nach…';
 
     setTimeout(function () {
         var botChess = new Chess(game.fen);
@@ -1784,7 +1782,7 @@ function openAdminModal() {
         gameBox.classList.remove('hidden');
         var wName = formatDisplayName(state.currentGame.white_player);
         var bName = formatDisplayName(state.currentGame.black_player);
-        document.getElementById('lbl-admin-game-title').textContent = 'Aktuelle Partie: ' + wName + ' vs. ' + bName;
+        document.getElementById('lbl-admin-game-title').textContent = 'Diese Partie: ' + wName + ' – ' + bName;
         document.getElementById('chk-admin-unlim-game').checked = !!state.currentGame.unlimited_moves;
     } else {
         gameBox.classList.add('hidden');
@@ -1944,6 +1942,7 @@ document.addEventListener('DOMContentLoaded', function () {
         state.userName = '';
         state.password = '';
         updateAppBadge(0);
+        document.getElementById('modal-admin').classList.add('hidden');
         showView('view-login');
     };
 
@@ -1953,10 +1952,6 @@ document.addEventListener('DOMContentLoaded', function () {
             switchLobbyTab(this.getAttribute('data-tab'));
         };
     }
-
-    document.getElementById('btn-goto-highscore').onclick = function () {
-        switchLobbyTab('tab-highscore');
-    };
 
     var botSlider = document.getElementById('inp-bot-depth');
     botSlider.oninput = function () {
@@ -1968,7 +1963,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     document.getElementById('btn-start-bot').onclick = function () {
         if (hasActiveBotGame()) {
-            alert('Es läuft bereits ein Spiel gegen Botgnus.');
+            alert('Es läuft schon ein Spiel gegen Botgnus.');
             return;
         }
         var dbBotName = resolveBotDbName();
@@ -2070,8 +2065,8 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!state.currentGame || state.currentGame.status !== 'active') return;
         var isAbort = (state.currentGame.move_count <= 1);
         var msg = isAbort
-        ? 'Möchtest du die Partie wirklich vorzeitig abbrechen (ohne Elo-Änderung)?'
-        : 'Möchtest du die Partie wirklich aufgeben?';
+        ? 'Partie abbrechen? (ohne Wertung)'
+        : 'Wirklich aufgeben?';
 
         if (!confirm(msg)) return;
 
@@ -2096,7 +2091,7 @@ document.addEventListener('DOMContentLoaded', function () {
             p_action: 'offer_draw'
         }, function (err) {
             if (err) { alert(err); return; }
-            alert('Remis-Angebot wurde gespeichert!');
+            alert('Remis angeboten.');
             syncLobby(function () { openGame(state.currentGame.id); });
         });
     };
@@ -2448,8 +2443,8 @@ function updateChatInputState() {
     for (var q = 0; q < quick.length; q++) quick[q].disabled = !active;
 
     var hint = document.getElementById('chat-hint');
-    if (!active) hint.textContent = 'Partie beendet – nur Lesen';
-    else if (isBot) hint.textContent = '🤖 Botgnus antwortet nicht im Chat';
+    if (!active) hint.textContent = 'Nur lesen';
+    else if (isBot) hint.textContent = 'Botgnus chattet nicht';
     else hint.textContent = 'max. ' + CHAT_MAX_LEN + ' Zeichen';
 }
 
@@ -2458,7 +2453,7 @@ function renderChatMessages() {
     var msgs = state.chat.messages;
 
     if (msgs.length === 0) {
-        box.innerHTML = '<p class="hint chat-empty">Noch keine Nachrichten. Schreib die erste! 💬</p>';
+        box.innerHTML = '<p class="hint chat-empty">Noch keine Nachrichten.</p>';
         return;
     }
 

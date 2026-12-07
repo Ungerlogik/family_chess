@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Familien-Schach</title>
 
   <!-- PWA & iOS Home-Screen Unterstützung -->
@@ -10,8 +10,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Schach">
+  <meta name="theme-color" content="#14181d">
 
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=6">
   <!-- Bewährte ES5-kompatible chess.js Version für Regelprüfung (läuft auch auf iOS 10) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 </head>
@@ -20,150 +21,143 @@
   <!-- ================= LOGIN-ANSICHT ================= -->
   <div id="view-login" class="view">
     <div class="card login-card">
-      <h1>♟️ Familien-Schach</h1>
-      <p id="lbl-login-subtitle" class="subtitle">Maximal 1 Zug pro Tag &amp; Spiel · 60s Bedenkzeit</p>
+      <div class="login-logo">♞</div>
+      <h1>Familien-Schach</h1>
+      <p id="lbl-login-subtitle" class="subtitle">1 Zug pro Tag · 60s Bedenkzeit</p>
 
-      <label for="inp-name">Dein Vorname</label>
+      <label for="inp-name">Vorname</label>
       <input type="text" id="inp-name" placeholder="z. B. Toni" autocomplete="off">
 
       <label for="inp-pw">Familien-Passwort</label>
-      <input type="password" id="inp-pw" placeholder="Passwort eingeben">
+      <input type="password" id="inp-pw" placeholder="Passwort">
 
       <div id="login-error" class="error-msg"></div>
-      <button id="btn-login" class="btn btn-primary btn-block">Anmelden &amp; Merken</button>
+      <button id="btn-login" class="btn btn-primary btn-block">Anmelden</button>
     </div>
   </div>
 
-  <!-- ================= HAUPTANSICHT MIT NAVIGATION (STARTSEITE / HIGHSCORE / HISTORIE) ================= -->
-  <div id="view-lobby" class="view hidden">
+  <!-- ================= HAUPTANSICHT (STARTSEITE / HIGHSCORE / HISTORIE) ================= -->
+  <div id="view-lobby" class="view view-with-nav hidden">
     <header class="top-bar">
-      <div>
+      <div class="top-user">
+        <span class="avatar">♟</span>
         <strong id="lbl-user-name">Spieler</strong>
-        <span id="lbl-user-elo" class="badge">500 Elo</span>
+        <span id="lbl-user-elo" class="hidden">500 Elo</span>
       </div>
-      <div>
-        <button id="btn-refresh" class="btn btn-small">↻</button>
-        <button id="btn-push-toggle" class="btn btn-small btn-outline" title="Push-Benachrichtigungen">🔔</button>
-        <button id="btn-admin-lobby" class="btn btn-small btn-outline" title="Admin-Einstellungen">⚙️</button>
-        <button id="btn-logout" class="btn btn-small btn-outline">Abmelden</button>
+      <div class="top-actions">
+        <button id="btn-refresh" class="icon-btn" title="Aktualisieren" aria-label="Aktualisieren">↻</button>
+        <button id="btn-push-toggle" class="icon-btn" title="Benachrichtigungen" aria-label="Benachrichtigungen">🔔</button>
+        <button id="btn-admin-lobby" class="icon-btn" title="Einstellungen" aria-label="Einstellungen">⚙︎</button>
       </div>
     </header>
-
-    <!-- Haupt-Tab-Navigation -->
-    <nav class="main-tabs">
-      <button id="tab-btn-home" class="tab-btn active" data-tab="tab-home">🏠 Startseite</button>
-      <button id="tab-btn-highscore" class="tab-btn" data-tab="tab-highscore">🏆 Highscore</button>
-      <button id="tab-btn-history" class="tab-btn" data-tab="tab-history">📜 Historie</button>
-    </nav>
 
     <div class="container">
 
       <!-- ================= TAB 1: STARTSEITE ================= -->
       <div id="tab-home" class="tab-pane">
-        <!-- Persönliche Elo- & Status-Karte -->
-        <section class="card hero-card">
-          <div class="hero-main">
-            <div>
-              <span class="hero-label">Deine aktuelle Wertung</span>
-              <div class="hero-elo-row">
-                <span id="hero-elo-value" class="hero-elo">500</span>
-                <span class="hero-elo-unit">Elo</span>
-                <span id="hero-rank-badge" class="rank-pill">Platz –</span>
-              </div>
-              <div id="hero-stats-line" class="hero-stats">0 Siege · 0 Remis · 0 Niederlagen</div>
-            </div>
-            <button id="btn-goto-highscore" class="btn btn-primary btn-small">🏆 Zum Highscore →</button>
+        <!-- Kompakte Wertung -->
+        <section class="stat-strip">
+          <div class="stat-main">
+            <span id="hero-elo-value" class="hero-elo">500</span>
+            <span class="hero-elo-unit">Elo</span>
+          </div>
+          <div class="stat-side">
+            <span id="hero-rank-badge" class="rank-pill">Platz –</span>
+            <span id="hero-stats-line" class="hero-stats">0 S · 0 R · 0 N</span>
           </div>
         </section>
 
-        <!-- Aktive Partien Übersicht -->
-        <section class="card">
+        <!-- Aktive Partien -->
+        <section class="section">
           <div class="section-header">
-            <h2>🎯 Deine aktiven Spiele</h2>
+            <h2>Deine Spiele</h2>
             <span id="badge-active-count" class="count-pill">0</span>
           </div>
           <div id="list-active-games" class="list-group"></div>
         </section>
 
-        <!-- Spiel gegen Botgnus starten (mit Schieberegler & 1-Bot-Sperre) -->
-        <section class="card bot-card">
+        <!-- Neues Spiel -->
+        <section class="section">
           <div class="section-header">
-            <h2>🤖 Gegen Botgnus spielen</h2>
-            <span id="bot-status-pill" class="count-pill bot-pill">Bereit</span>
+            <h2>Neues Spiel</h2>
           </div>
-          <p class="hint">Stelle mit dem Schieberegler ein, wie viele Züge (Halbzüge) Botgnus im Voraus berechnet:</p>
 
-          <div class="bot-slider-box">
-            <div class="bot-slider-labels">
-              <span>Stärke (Rechentiefe):</span>
-              <strong id="lbl-bot-depth-info" class="bot-depth-badge">2 Züge im Voraus (Leicht)</strong>
+          <div class="card">
+            <h3 class="card-title">Gegen Familie</h3>
+            <p class="hint">Farbe wird ausgelost.</p>
+            <div id="list-opponents" class="opponent-grid"></div>
+          </div>
+
+          <div class="card bot-card">
+            <div class="section-header">
+              <h3 class="card-title">Gegen Botgnus</h3>
+              <span id="bot-status-pill" class="count-pill bot-pill">Bereit</span>
             </div>
-            <input type="range" id="inp-bot-depth" class="bot-slider" min="1" max="5" step="1" value="2">
-            <div class="bot-slider-ticks">
-              <span>1</span>
-              <span>2</span>
-              <span>3</span>
-              <span>4</span>
-              <span>5</span>
+
+            <div class="bot-slider-box">
+              <div class="bot-slider-labels">
+                <span>Stärke</span>
+                <strong id="lbl-bot-depth-info" class="bot-depth-badge">Leicht</strong>
+              </div>
+              <input type="range" id="inp-bot-depth" class="bot-slider" min="1" max="5" step="1" value="2">
+              <div class="bot-slider-ticks">
+                <span>1</span>
+                <span>2</span>
+                <span>3</span>
+                <span>4</span>
+                <span>5</span>
+              </div>
             </div>
+
+            <div id="bot-active-hint" class="bot-lock-notice hidden">
+              Es läuft schon ein Spiel gegen Botgnus.
+            </div>
+
+            <button id="btn-start-bot" class="btn btn-secondary btn-block">Botgnus herausfordern</button>
           </div>
-
-          <div id="bot-active-hint" class="bot-lock-notice hidden">
-            🔒 Du hast bereits ein laufendes Spiel gegen Botgnus. Es kann maximal ein Bot-Spiel gleichzeitig aktiv sein.
-          </div>
-
-          <button id="btn-start-bot" class="btn btn-bot btn-block">🤖 Spiel gegen Botgnus starten</button>
-        </section>
-
-        <!-- Neue Partie gegen Familienmitglieder starten -->
-        <section class="card">
-          <h2>👥 Gegen Familie spielen</h2>
-          <p class="hint">Tippe auf ein Familienmitglied, um eine neue Partie zu starten (Farbe wird ausgelost):</p>
-          <div id="list-opponents" class="opponent-grid"></div>
         </section>
       </div>
 
       <!-- ================= TAB 2: HIGHSCORE ================= -->
       <div id="tab-highscore" class="tab-pane hidden">
-        <section class="card">
+        <section class="section">
           <div class="section-header">
-            <h2>🏆 Familien-Highscore</h2>
+            <h2>Rangliste</h2>
           </div>
-          <p class="hint">Rangliste aller Familienmitglieder nach aktueller Elo-Wertung (ohne Bots):</p>
-          <div class="table-wrap">
-            <table class="leaderboard-table">
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Name</th>
-                  <th>Elo</th>
-                  <th>S</th>
-                  <th>R</th>
-                  <th>N</th>
-                  <th>Quote</th>
-                </tr>
-              </thead>
-              <tbody id="tbody-leaderboard"></tbody>
-            </table>
+          <div class="card table-card">
+            <div class="table-wrap">
+              <table class="leaderboard-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Name</th>
+                    <th>Elo</th>
+                    <th title="Siege">S</th>
+                    <th title="Remis">R</th>
+                    <th title="Niederlagen">N</th>
+                    <th>Quote</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-leaderboard"></tbody>
+              </table>
+            </div>
           </div>
         </section>
       </div>
 
       <!-- ================= TAB 3: HISTORIE ================= -->
       <div id="tab-history" class="tab-pane hidden">
-        <section class="card">
+        <section class="section">
           <div class="section-header">
-            <h2>📜 Deine Spiel-Historie</h2>
-            <span id="badge-history-count" class="count-pill">0 Partien</span>
+            <h2>Beendete Spiele</h2>
+            <span id="badge-history-count" class="count-pill">0</span>
           </div>
-          <p class="hint">Alle deine abgeschlossenen Partien. Tippe ein Spiel an, um alle Züge auf dem Brett nachzuspielen:</p>
 
-          <!-- Filter-Leiste für eigene Ergebnisse -->
-          <div class="history-filters">
+          <div class="segmented history-filters">
             <button class="hist-filter-btn active" data-filter="all">Alle</button>
-            <button class="hist-filter-btn" data-filter="win">🏆 Siege</button>
-            <button class="hist-filter-btn" data-filter="draw">🤝 Remis</button>
-            <button class="hist-filter-btn" data-filter="loss">❌ Niederlagen</button>
+            <button class="hist-filter-btn" data-filter="win">Siege</button>
+            <button class="hist-filter-btn" data-filter="draw">Remis</button>
+            <button class="hist-filter-btn" data-filter="loss">Niederl.</button>
           </div>
 
           <div id="list-finished-games" class="list-group"></div>
@@ -171,36 +165,39 @@
       </div>
 
     </div>
+
+    <!-- Untere Navigation -->
+    <nav class="main-tabs">
+      <button id="tab-btn-home" class="tab-btn active" data-tab="tab-home"><span class="tab-ico">♟</span>Spiele</button>
+      <button id="tab-btn-highscore" class="tab-btn" data-tab="tab-highscore"><span class="tab-ico">🏆</span>Rangliste</button>
+      <button id="tab-btn-history" class="tab-btn" data-tab="tab-history"><span class="tab-ico">🕘</span>Historie</button>
+    </nav>
   </div>
 
   <!-- ================= SPIELBRETT-ANSICHT ================= -->
-  <div id="view-game" class="view hidden">
+  <div id="view-game" class="view view-with-footer hidden">
     <header class="top-bar">
-      <button id="btn-back-lobby" class="btn btn-small">← Startseite</button>
+      <button id="btn-back-lobby" class="icon-btn icon-back" aria-label="Zurück">‹</button>
       <div id="game-title-bar" class="game-header-info">Partie</div>
-      <div>
-        <button id="btn-admin-game" class="btn btn-small btn-outline" title="Admin-Einstellungen">⚙️</button>
-        <button id="btn-rules-modal" class="btn btn-small btn-outline">Hilfe</button>
+      <div class="top-actions">
+        <button id="btn-rules-modal" class="icon-btn" title="Hilfe" aria-label="Hilfe">?</button>
+        <button id="btn-admin-game" class="icon-btn" title="Einstellungen" aria-label="Einstellungen">⚙︎</button>
       </div>
     </header>
 
     <div class="container game-container">
-      <!-- Status- & Timer-Balken -->
-      <div id="turn-banner" class="turn-banner">Lade Partie...</div>
+      <!-- Status -->
+      <div id="turn-banner" class="turn-banner">Lade Partie…</div>
 
-      <div id="timer-box" class="timer-box hidden">
-        <div class="timer-labels">
-          <span id="timer-text">Sandkasten-Phase: Figuren frei ausprobieren!</span>
-          <strong id="timer-sec">60s</strong>
-        </div>
-        <div class="progress-track">
-          <div id="timer-bar" class="progress-fill"></div>
-        </div>
+      <!-- Remis-Angebot des Gegners -->
+      <div id="draw-offer-banner" class="draw-banner hidden">
+        <span>Remis angeboten</span>
+        <button id="btn-accept-draw" class="btn btn-primary btn-small">Annehmen</button>
       </div>
 
-      <!-- Gegner-Leiste + Geschlagene Figuren + Material -->
+      <!-- Gegner -->
       <div class="player-strip">
-        <span id="lbl-top-player">Gegner</span>
+        <span id="lbl-top-player" class="player-name">Gegner</span>
         <span id="lbl-top-material" class="material-info"></span>
       </div>
 
@@ -210,48 +207,44 @@
         <svg id="arrow-overlay" class="arrow-overlay" viewBox="0 0 800 800" preserveAspectRatio="none"></svg>
       </div>
 
-      <!-- Eigene Leiste + Geschlagene Figuren + Material -->
+      <!-- Eigene Seite -->
       <div class="player-strip">
-        <span id="lbl-bottom-player">Du</span>
+        <span id="lbl-bottom-player" class="player-name">Du</span>
         <span id="lbl-bottom-material" class="material-info"></span>
       </div>
 
-      <!-- Gefahren-Warnung (Patzer-Schutz in der Sandkasten-Phase) -->
+      <!-- Patzer-Warnung -->
       <div id="blunder-warning" class="warning-banner hidden"></div>
 
-      <!-- Brett-Werkzeuge: Zurück, Drehen, Pfeile -->
-      <div id="sandbox-controls" class="control-row board-tools">
-        <button id="btn-undo-sandbox" class="btn btn-secondary btn-small" disabled>← 1 Zug zurück</button>
-        <button id="btn-reset-sandbox" class="btn btn-secondary btn-small" disabled>↺ Zurücksetzen</button>
-        <button id="btn-flip-board" class="btn btn-secondary btn-small" title="Brett um 180° drehen">🔄 Brett drehen</button>
-        <button id="btn-arrow-mode" class="btn btn-secondary btn-small">↗ Pfeil: AUS</button>
-        <button id="btn-clear-arrows" class="btn btn-outline btn-small">✕ Pfeile</button>
+      <!-- Brett-Werkzeuge -->
+      <div id="sandbox-controls" class="tool-row board-tools">
+        <button id="btn-undo-sandbox" class="tool-btn" disabled><span class="tool-ico">↶</span><span class="tool-lbl">Zurück</span></button>
+        <button id="btn-reset-sandbox" class="tool-btn" disabled><span class="tool-ico">↺</span><span class="tool-lbl">Neu</span></button>
+        <button id="btn-flip-board" class="tool-btn" title="Brett drehen"><span class="tool-ico">⇅</span><span class="tool-lbl">Drehen</span></button>
+        <button id="btn-arrow-mode" class="tool-btn"><span class="tool-ico">↗</span><span class="tool-lbl">Pfeil</span></button>
+        <button id="btn-clear-arrows" class="tool-btn"><span class="tool-ico">✕</span><span class="tool-lbl">Pfeile weg</span></button>
       </div>
 
-      <button id="btn-submit-move" class="btn btn-confirm btn-block" disabled>
-        Zug endgültig absenden
-      </button>
-
       <!-- Reiter unter dem Brett: Verlauf / Chat / Hilfen -->
-      <nav class="info-tabs">
-        <button class="info-tab active" data-info="info-moves">📋 Verlauf</button>
-        <button class="info-tab" data-info="info-chat">💬 Chat <span id="chat-unread-badge" class="unread-badge hidden">0</span></button>
-        <button class="info-tab" data-info="info-helpers">🎓 Hilfen</button>
+      <nav class="segmented info-tabs">
+        <button class="info-tab active" data-info="info-moves">Züge</button>
+        <button class="info-tab" data-info="info-chat">Chat <span id="chat-unread-badge" class="unread-badge hidden">0</span></button>
+        <button class="info-tab" data-info="info-helpers">Hilfen</button>
       </nav>
 
-      <!-- Reiter 1: Zughistorie & Vor-/Zurück-Navigation -->
+      <!-- Reiter 1: Zughistorie -->
       <div id="info-moves" class="info-pane">
         <div id="move-history-card" class="card history-replay-card">
           <div class="section-header">
-            <h3>📋 Zughistorie &amp; Verlauf</h3>
+            <h3 class="card-title">Zugliste</h3>
             <span id="lbl-replay-step" class="count-pill">Aktuell</span>
           </div>
-          <div id="move-list-strip" class="move-list-strip">Noch keine Züge gespielt.</div>
-          <div class="control-row replay-controls">
-            <button id="btn-rep-start" class="btn btn-secondary btn-small" title="Zum Start">⏮ Start</button>
-            <button id="btn-rep-prev" class="btn btn-secondary btn-small" title="1 Halbzug zurück">◀ Zurück</button>
-            <button id="btn-rep-next" class="btn btn-secondary btn-small" title="1 Halbzug vor">Vor ▶</button>
-            <button id="btn-rep-end" class="btn btn-secondary btn-small" title="Zur aktuellen Stellung">Aktuell ⏭</button>
+          <div id="move-list-strip" class="move-list-strip">Noch keine Züge.</div>
+          <div class="replay-controls">
+            <button id="btn-rep-start" class="btn btn-secondary btn-small" title="Zum Start" aria-label="Zum Start">⏮</button>
+            <button id="btn-rep-prev" class="btn btn-secondary btn-small" title="Zurück" aria-label="Zurück">◀</button>
+            <button id="btn-rep-next" class="btn btn-secondary btn-small" title="Vor" aria-label="Vor">▶</button>
+            <button id="btn-rep-end" class="btn btn-secondary btn-small" title="Aktuelle Stellung" aria-label="Aktuelle Stellung">⏭</button>
           </div>
         </div>
       </div>
@@ -260,7 +253,7 @@
       <div id="info-chat" class="info-pane hidden">
         <div class="card chat-card">
           <div class="section-header">
-            <h3>💬 Partie-Chat</h3>
+            <h3 class="card-title">Chat</h3>
             <span id="chat-hint" class="chat-hint"></span>
           </div>
           <div id="chat-messages" class="chat-messages"></div>
@@ -269,10 +262,10 @@
             <button class="chat-quick" data-text="Hallo! 👋">👋 Hallo</button>
             <button class="chat-quick" data-text="Gut gespielt! 👍">👍 Gut gespielt</button>
             <button class="chat-quick" data-text="Hmm, interessant… 🤔">🤔 Hmm…</button>
-            <button class="chat-quick" data-text="Du bist dran! ⏳">⏳ Du bist dran!</button>
+            <button class="chat-quick" data-text="Du bist dran! ⏳">⏳ Du bist dran</button>
           </div>
           <div class="chat-input-row">
-            <input type="text" id="inp-chat" maxlength="200" placeholder="Kurze Nachricht…" autocomplete="off">
+            <input type="text" id="inp-chat" maxlength="200" placeholder="Nachricht…" autocomplete="off">
             <button id="btn-chat-send" class="btn btn-primary btn-small">Senden</button>
           </div>
         </div>
@@ -281,51 +274,59 @@
       <!-- Reiter 3: Lern-Hilfen -->
       <div id="info-helpers" class="info-pane hidden">
         <div class="card helpers-card">
-          <h3>🎓 Lern-Hilfen (Vertrauensbasis)</h3>
           <div class="helpers-grid">
             <label class="toggle-item">
               <input type="checkbox" id="chk-legal" checked>
-              <span>Mögliche Züge (Punkte)</span>
+              <span>Mögliche Züge</span>
             </label>
             <label class="toggle-item">
               <input type="checkbox" id="chk-lastmove" checked>
-              <span>Letzten Zug zeigen</span>
+              <span>Letzter Zug</span>
             </label>
             <label class="toggle-item">
               <input type="checkbox" id="chk-material" checked>
-              <span>Material &amp; Schlagbeute</span>
+              <span>Material</span>
             </label>
             <label class="toggle-item">
               <input type="checkbox" id="chk-heatmap">
-              <span>Feld-Dominanz (Heatmap)</span>
+              <span>Feldkontrolle</span>
             </label>
             <label class="toggle-item sandbox-only" id="lbl-chk-radar">
               <input type="checkbox" id="chk-radar" checked>
-              <span>⏱️ Bedrohungs-Radar</span>
+              <span>Bedrohungen</span>
             </label>
             <label class="toggle-item sandbox-only" id="lbl-chk-blunder">
               <input type="checkbox" id="chk-blunder" checked>
-              <span>⏱️ Patzer-Warnung</span>
+              <span>Patzer-Warnung</span>
             </label>
           </div>
           <div id="heatmap-legend" class="heatmap-legend hidden">
-            <span class="legend-item"><i class="legend-tri mine"></i> Dein Übergewicht (+1/+2)</span>
-            <span class="legend-item"><i class="legend-tri opp"></i> Gegner-Übergewicht (-1/-2)</span>
-            <span class="legend-item">Gleichstand = neutral</span>
+            <span class="legend-item"><i class="legend-tri mine"></i> Deine Überzahl</span>
+            <span class="legend-item"><i class="legend-tri opp"></i> Gegner-Überzahl</span>
           </div>
         </div>
       </div>
 
-      <!-- Partie-Aktionen (Remis / Aufgeben / Beenden) -->
-      <div id="game-actions-card" class="card actions-card">
-        <div id="draw-offer-banner" class="draw-banner hidden">
-          <span>Dein Gegner bietet dir ein Remis (Unentschieden) an!</span>
-          <button id="btn-accept-draw" class="btn btn-primary btn-small">Remis annehmen</button>
+      <!-- Partie-Aktionen (Remis / Aufgeben) -->
+      <div id="game-actions-card" class="danger-zone">
+        <button id="btn-offer-draw" class="btn btn-ghost">½ Remis anbieten</button>
+        <button id="btn-resign-abort" class="btn btn-ghost btn-ghost-danger">Aufgeben</button>
+      </div>
+    </div>
+
+    <!-- Fester Fuß: Bedenkzeit + Hauptaktion -->
+    <div class="game-footer">
+      <div class="game-footer-inner">
+        <div id="timer-box" class="timer-box hidden">
+          <div class="timer-labels">
+            <span id="timer-text">Bedenkzeit läuft</span>
+            <strong id="timer-sec">60s</strong>
+          </div>
+          <div class="progress-track">
+            <div id="timer-bar" class="progress-fill"></div>
+          </div>
         </div>
-        <div class="control-row">
-          <button id="btn-offer-draw" class="btn btn-outline">½ Remis anbieten</button>
-          <button id="btn-resign-abort" class="btn btn-danger">🏳️ Aufgeben</button>
-        </div>
+        <button id="btn-submit-move" class="btn btn-confirm btn-block" disabled>Zug senden</button>
       </div>
     </div>
   </div>
@@ -333,7 +334,7 @@
   <!-- ================= BAUERN-UMWANDLUNG MODAL ================= -->
   <div id="modal-promote" class="modal hidden">
     <div class="modal-content">
-      <h3>Bauern umwandeln in:</h3>
+      <h3 class="modal-title">Umwandeln in</h3>
       <div class="promo-buttons">
         <button data-piece="q" class="btn promo-btn">♕ Dame</button>
         <button data-piece="r" class="btn promo-btn">♖ Turm</button>
@@ -343,77 +344,84 @@
     </div>
   </div>
 
-  <!-- ================= STEUERUNG & REGELBUCH MODAL ================= -->
+  <!-- ================= HILFE MODAL ================= -->
   <div id="modal-rules" class="modal hidden">
     <div class="modal-content">
-      <h3>🎮 Steuerung auf dem Brett</h3>
+      <h3 class="modal-title">So geht's</h3>
       <ul class="rules-list">
-        <li><strong>Figur bewegen (2-Tipp-Steuerung):</strong> Tippe zuerst deine Figur an (grüne Punkte zeigen mögliche Wege) und tippe danach auf das Zielfeld.</li>
-        <li><strong>Sandkasten-Modus:</strong> Nach dem Öffnen der Partie läuft der Bedenkzeit-Timer. Währenddessen kannst du beliebig viele Züge zur Probe durchspielen!</li>
-        <li><strong>Zughistorie &amp; Nachspielen:</strong> Über die Leiste <em>„📋 Zughistorie“</em> kannst du frühere Züge der Partie Schritt für Schritt vor- und zurückblättern.</li>
-        <li><strong>Feld-Dominanz (Heatmap):</strong> Zeigt über scharfe Eck-Dreiecke und kleine Zahlen (<code>+1</code>, <code>-2</code>) nur Felder mit echter Überzahl an.</li>
-        <li><strong>Zug absenden:</strong> Nach Ablauf der Bedenkzeit muss genau <strong>dein 1 geplanter Zug</strong> auf dem Brett stehen – dann wird der grüne Bestätigen-Button aktiv.</li>
-        <li><strong>Brett drehen:</strong> Mit „🔄 Brett drehen“ siehst du das Brett aus Sicht deines Gegners. Das ist nur eine Ansicht und ändert nichts am Spiel.</li>
-        <li><strong>Chat:</strong> Im Reiter „💬 Chat“ könnt ihr euch kurze Nachrichten schicken (max. 200 Zeichen). Bei aktiven Benachrichtigungen bekommt der Gegner zusätzlich einen Push.</li>
+        <li><strong>Ziehen:</strong> Figur antippen, dann Zielfeld antippen.</li>
+        <li><strong>Ausprobieren:</strong> Während der Bedenkzeit darfst du beliebig Probezüge machen.</li>
+        <li><strong>Senden:</strong> Nach der Bedenkzeit genau einen Zug stehen lassen und „Zug senden“ tippen.</li>
+        <li><strong>Züge:</strong> Im Reiter „Züge“ blätterst du durch die Partie.</li>
+        <li><strong>Drehen:</strong> Zeigt das Brett aus Gegnersicht. Ändert nichts am Spiel.</li>
+        <li><strong>Feldkontrolle:</strong> Ecken mit <code>+1</code>/<code>-2</code> zeigen, wer ein Feld beherrscht.</li>
+        <li><strong>Chat:</strong> Kurze Nachrichten bis 200 Zeichen.</li>
       </ul>
 
-      <h3>📖 Familien-Regeln &amp; Botgnus</h3>
+      <h3 class="modal-title">Regeln</h3>
       <ul class="rules-list">
-        <li><strong>Züge pro Tag &amp; Spiel:</strong> Deine Züge zählen für jede Partie unabhängig (Reset um 00:00 Uhr). Hast du mehrere Spiele offen, darfst du in jedem Spiel ziehen!</li>
-        <li><strong>Botgnus:</strong> Du kannst maximal 1 aktives Spiel gegen Botgnus gleichzeitig führen.</li>
+        <li><strong>Tageslimit:</strong> Gilt pro Partie, neuer Tag ab 0 Uhr.</li>
+        <li><strong>Botgnus:</strong> Höchstens ein Spiel gleichzeitig.</li>
       </ul>
       <button id="btn-close-rules" class="btn btn-primary btn-block">Verstanden</button>
     </div>
   </div>
 
-  <!-- ================= ADMIN-EINSTELLUNGEN MODAL ================= -->
+  <!-- ================= EINSTELLUNGEN MODAL ================= -->
   <div id="modal-admin" class="modal hidden">
     <div class="modal-content">
       <div class="section-header">
-        <h3>⚙️ Admin-Einstellungen</h3>
-        <button id="btn-close-admin" class="btn btn-small btn-outline">✕</button>
+        <h3 class="modal-title">Einstellungen</h3>
+        <button id="btn-close-admin" class="icon-btn" aria-label="Schließen">✕</button>
       </div>
 
-      <label for="inp-admin-pw">🔑 Admin-Passwort</label>
-      <input type="password" id="inp-admin-pw" placeholder="Admin-Passwort eingeben">
+      <button id="btn-logout" class="btn btn-secondary btn-block">Abmelden</button>
 
-      <hr class="admin-divider">
+      <div class="admin-section">
+        <h4 class="admin-heading">Admin</h4>
 
-      <label for="inp-admin-wait">⏱️ Bedenkzeit / Sandkasten-Wartezeit (in Sekunden)</label>
-      <input type="number" id="inp-admin-wait" min="0" max="600" step="5" value="60">
+        <label for="inp-admin-pw">Admin-Passwort</label>
+        <input type="password" id="inp-admin-pw" placeholder="Passwort">
 
-      <label for="inp-admin-max-moves">♟️ Erlaubte Züge pro Tag &amp; pro Spiel</label>
-      <input type="number" id="inp-admin-max-moves" min="1" max="100" step="1" value="1">
+        <div class="field-row">
+          <div class="field">
+            <label for="inp-admin-wait">Bedenkzeit (s)</label>
+            <input type="number" id="inp-admin-wait" min="0" max="600" step="5" value="60">
+          </div>
+          <div class="field">
+            <label for="inp-admin-max-moves">Züge pro Tag</label>
+            <input type="number" id="inp-admin-max-moves" min="1" max="100" step="1" value="1">
+          </div>
+        </div>
 
-      <label class="admin-check-row">
-        <input type="checkbox" id="chk-admin-unlim-global">
-        <span>🔓 <strong>Globaler Freispiel-Modus:</strong> Tageslimit für <em>alle</em> Partien temporär aussetzen (unbegrenzt viele Züge pro Tag)</span>
-      </label>
-
-      <!-- Zusatz-Optionen, wenn ein konkretes Spiel geöffnet ist -->
-      <div id="admin-current-game-box" class="admin-game-box hidden">
-        <strong id="lbl-admin-game-title">Aktuelle Partie</strong>
-        <label class="admin-check-row" style="margin-top:8px;">
-          <input type="checkbox" id="chk-admin-unlim-game">
-          <span>🔓 Tageslimit <strong>nur für diese Partie</strong> temporär aussetzen</span>
+        <label class="admin-check-row">
+          <input type="checkbox" id="chk-admin-unlim-global">
+          <span><strong>Freispiel für alle Partien</strong><br><small>Tageslimit vorübergehend aus</small></span>
         </label>
-        <button id="btn-admin-reset-game" class="btn btn-secondary btn-small btn-block" style="margin-top:8px;">
-          ↺ Tages-Counter für diese Partie zurücksetzen (Extra-Zug heute)
+
+        <!-- Zusatz-Optionen, wenn ein konkretes Spiel geöffnet ist -->
+        <div id="admin-current-game-box" class="admin-game-box hidden">
+          <strong id="lbl-admin-game-title">Diese Partie</strong>
+          <label class="admin-check-row">
+            <input type="checkbox" id="chk-admin-unlim-game">
+            <span>Freispiel nur für diese Partie</span>
+          </label>
+          <button id="btn-admin-reset-game" class="btn btn-secondary btn-small btn-block">
+            Extra-Zug heute erlauben
+          </button>
+        </div>
+
+        <div id="admin-status-msg" class="admin-msg hidden"></div>
+
+        <button id="btn-admin-save" class="btn btn-primary btn-block">Speichern</button>
+
+        <button id="btn-admin-reset-all" class="btn btn-ghost btn-block">
+          Tageszähler aller Spiele zurücksetzen
         </button>
       </div>
-
-      <div id="admin-status-msg" class="admin-msg hidden"></div>
-
-      <button id="btn-admin-save" class="btn btn-primary btn-block" style="margin-top:10px;">
-        💾 Einstellungen speichern
-      </button>
-
-      <button id="btn-admin-reset-all" class="btn btn-outline btn-block" style="margin-top:8px;">
-        ↺ Tages-Counter für ALLE aktiven Spiele zurücksetzen
-      </button>
     </div>
   </div>
 
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>
