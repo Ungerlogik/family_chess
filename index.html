@@ -54,6 +54,7 @@
       <button id="tab-btn-home" class="tab-btn active" data-tab="tab-home">🏠 Startseite</button>
       <button id="tab-btn-highscore" class="tab-btn" data-tab="tab-highscore">🏆 Highscore</button>
       <button id="tab-btn-history" class="tab-btn" data-tab="tab-history">📜 Historie</button>
+      <button id="tab-btn-classroom" class="tab-btn" data-tab="tab-classroom">🎓 Klasse <span id="classroom-badge" class="unread-badge hidden">0</span></button>
     </nav>
 
     <div class="container">
@@ -170,6 +171,138 @@
         </section>
       </div>
 
+      <!-- ================= TAB 4: KLASSENZIMMER ================= -->
+      <div id="tab-classroom" class="tab-pane hidden">
+        <section class="card">
+          <div class="section-header">
+            <h2>🎓 Klassenzimmer</h2>
+            <button id="btn-lesson-new" class="btn btn-primary btn-small">+ Aufgabe</button>
+          </div>
+          <p id="classroom-setup-hint" class="hint hidden"></p>
+
+          <h3 class="lesson-subhead">Offen</h3>
+          <div id="list-lessons-open" class="list-group"></div>
+
+          <div id="lessons-done-block" class="hidden">
+            <h3 class="lesson-subhead">Geschafft</h3>
+            <div id="list-lessons-done" class="list-group"></div>
+          </div>
+
+          <div id="lessons-mine-block" class="hidden">
+            <h3 class="lesson-subhead">Von dir gestellt</h3>
+            <div id="list-lessons-mine" class="list-group"></div>
+          </div>
+        </section>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ================= KLASSENZIMMER: PUZZLE LÖSEN ================= -->
+  <div id="view-lesson" class="view hidden">
+    <header class="top-bar">
+      <button id="btn-lesson-back" class="btn btn-small">← Zurück</button>
+      <div id="lesson-title" class="game-header-info">Aufgabe</div>
+      <span></span>
+    </header>
+    <div class="container game-container">
+      <div id="lesson-banner" class="turn-banner">Aufgabe</div>
+      <div class="board-wrapper">
+        <div id="lesson-board" class="chessboard"></div>
+      </div>
+      <p id="lesson-hint" class="lesson-hint hidden"></p>
+      <div class="control-row">
+        <button id="btn-lesson-tip" class="btn btn-secondary">💡 Tipp</button>
+        <button id="btn-lesson-retry" class="btn btn-secondary">↺ Neu</button>
+        <button id="btn-lesson-solution" class="btn btn-outline">Lösung</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= KLASSENZIMMER: AUFGABE ERSTELLEN ================= -->
+  <div id="view-lesson-edit" class="view hidden">
+    <header class="top-bar">
+      <button id="btn-lesson-edit-back" class="btn btn-small">← Zurück</button>
+      <div id="lesson-edit-heading" class="game-header-info">Neue Aufgabe</div>
+      <span></span>
+    </header>
+    <div class="container">
+      <section class="card">
+        <label for="inp-lesson-title">Titel</label>
+        <input type="text" id="inp-lesson-title" maxlength="60" placeholder="z. B. Matt mit zwei Türmen" autocomplete="off">
+
+        <div class="segmented">
+          <button id="btn-kind-puzzle" class="seg-btn active">🧩 Puzzle</button>
+          <button id="btn-kind-scenario" class="seg-btn">👑 Fang den König</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3>1. Stellung aufbauen</h3>
+        <div id="lesson-templates" class="lesson-templates"></div>
+        <div class="board-wrapper">
+          <div id="lesson-edit-board" class="chessboard"></div>
+        </div>
+        <div id="lesson-palette" class="lesson-palette"></div>
+        <div class="segmented">
+          <button id="btn-turn-w" class="seg-btn active">Weiß zieht</button>
+          <button id="btn-turn-b" class="seg-btn">Schwarz zieht</button>
+        </div>
+        <div class="fen-row">
+          <input type="text" id="inp-lesson-fen" autocomplete="off" spellcheck="false" placeholder="FEN">
+          <button id="btn-lesson-fen-apply" class="btn btn-secondary btn-small">Laden</button>
+        </div>
+      </section>
+
+      <section id="lesson-puzzle-box" class="card">
+        <h3>2. Lösung vorspielen</h3>
+        <p id="lesson-rec-hint" class="hint hidden">Spiele jetzt die Lösung auf dem Brett, auch die Antworten des Gegners.</p>
+        <p id="lesson-solution-text" class="lesson-solution"></p>
+        <div class="control-row">
+          <button id="btn-lesson-rec" class="btn btn-primary">● Lösung vorspielen</button>
+          <button id="btn-lesson-rec-undo" class="btn btn-secondary hidden">← Zug zurück</button>
+        </div>
+      </section>
+
+      <section id="lesson-scenario-box" class="card hidden">
+        <h3>2. Regeln</h3>
+        <p class="hint">Wer am Zug ist, greift an und muss mattsetzen.</p>
+        <label for="sel-lesson-defender">Wer verteidigt den König?</label>
+        <select id="sel-lesson-defender"></select>
+        <label for="inp-lesson-max">Höchstens so viele Züge (leer = unbegrenzt)</label>
+        <input type="number" id="inp-lesson-max" min="1" max="100" step="1" placeholder="z. B. 20">
+      </section>
+
+      <section class="card">
+        <h3>3. Für wen?</h3>
+        <label class="toggle-item">
+          <input type="checkbox" id="chk-lesson-all" checked>
+          <span>Für alle</span>
+        </label>
+        <div id="lesson-assignees" class="helpers-grid hidden"></div>
+
+        <label for="inp-lesson-hint">Tipp-Text (optional)</label>
+        <input type="text" id="inp-lesson-hint" maxlength="140" placeholder="z. B. Denk an die Grundreihe!" autocomplete="off">
+
+        <label for="inp-lesson-admin-pw">🔑 Admin-Passwort</label>
+        <input type="password" id="inp-lesson-admin-pw" placeholder="Admin-Passwort">
+
+        <div id="lesson-edit-msg" class="admin-msg hidden"></div>
+        <button id="btn-lesson-save" class="btn btn-confirm btn-block">Aufgabe speichern</button>
+        <button id="btn-lesson-delete" class="btn btn-outline btn-block hidden">Aufgabe löschen</button>
+      </section>
+    </div>
+  </div>
+
+  <!-- ================= KLASSENZIMMER: VERTEIDIGER WÄHLEN ================= -->
+  <div id="modal-lesson-defender" class="modal hidden">
+    <div class="modal-content">
+      <div class="section-header">
+        <h3 id="lbl-defender-title">Aufgabe</h3>
+        <button id="btn-close-defender" class="btn btn-small btn-outline">✕</button>
+      </div>
+      <p class="hint">Wer soll den König verteidigen?</p>
+      <div id="lesson-defender-list" class="opponent-grid"></div>
     </div>
   </div>
 
@@ -186,6 +319,7 @@
 
     <div class="container game-container">
       <!-- Status- & Timer-Balken -->
+      <div id="lesson-goal-banner" class="lesson-goal hidden"></div>
       <div id="turn-banner" class="turn-banner">Lade Partie...</div>
 
       <div id="timer-box" class="timer-box hidden">
@@ -414,6 +548,7 @@
     </div>
   </div>
 
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
+  <script src="classroom.js?v=1"></script>
 </body>
 </html>
